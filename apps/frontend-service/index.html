@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>GitOps Demo</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 2rem; background: #f3f4f6; }
+    #env-banner {
+      padding: 1rem;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: white;
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+    }
+    ul { line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <div id="env-banner">Loading environment...</div>
+  <h2>Tasks</h2>
+  <ul id="task-list"></ul>
+
+  <script>
+    // Color per environment. This is derived client-side from the
+    // environment name the API already reports (via GET /), rather than
+    // injecting a THEME_COLOR env var into this container too - that keeps
+    // this image a plain static file server with no entrypoint script.
+    const THEME = { dev: "#2563eb", staging: "#ca8a04", prod: "#16a34a" };
+
+    async function loadEnvironment() {
+      const res = await fetch("/api/");
+      const data = await res.json();
+      const banner = document.getElementById("env-banner");
+      banner.textContent = `Environment: ${data.environment.toUpperCase()}`;
+      banner.style.backgroundColor = THEME[data.environment] || "#6b7280";
+    }
+
+    async function loadTasks() {
+      const res = await fetch("/api/tasks");
+      const data = await res.json();
+      const list = document.getElementById("task-list");
+      data.tasks.forEach((task) => {
+        const li = document.createElement("li");
+        li.textContent = `${task.done ? "✅" : "⬜"} ${task.title}`;
+        list.appendChild(li);
+      });
+    }
+
+    loadEnvironment();
+    loadTasks();
+  </script>
+</body>
+</html>

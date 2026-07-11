@@ -1,2 +1,13 @@
+# Pinned exact versions (== not >=) so a build today and a build in a year
+# produce the identical dependency set - important for a portfolio project
+# where reproducibility matters more than always having the latest release.
+
+# The web framework itself - request routing, request/response validation,
+# automatic JSON handling, and the auto-generated OpenAPI docs at /docs.
 fastapi==0.115.0
+
+# FastAPI defines *what* the app does; uvicorn is the actual web server
+# process that listens on a TCP port and runs it - FastAPI cannot serve
+# HTTP traffic by itself. The [standard] extra pulls in optional
+# performance/convenience packages (e.g. faster request parsing).
 uvicorn[standard]==0.30.6

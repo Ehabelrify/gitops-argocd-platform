@@ -1,10 +1,21 @@
 <!DOCTYPE html>
+<!-- Tells the browser to render this in standards mode (modern HTML5 rules)
+     rather than quirks mode (old, inconsistent legacy rendering). -->
 <html lang="en">
 <head>
+  <!-- UTF-8 covers virtually all characters/emoji we use below (like the
+       checkmark emoji in the task list) without garbled rendering. -->
   <meta charset="UTF-8" />
+  <!-- Shown in the browser tab / bookmarks. -->
   <title>GitOps Demo</title>
   <style>
+    /* Base page styling - a plain sans-serif font and light gray
+       background so the colored environment banner stands out. */
     body { font-family: sans-serif; margin: 0; padding: 2rem; background: #f3f4f6; }
+
+    /* The banner's box shape is defined here; its *color* is set later by
+       JavaScript once we know which environment we're actually running in -
+       we can't know that at page-load time from CSS alone. */
     #env-banner {
       padding: 1rem;
       text-align: center;
@@ -14,12 +25,17 @@
       border-radius: 6px;
       margin-bottom: 1.5rem;
     }
+    /* Slightly taller line spacing so the task checkmarks/text are easier
+       to scan than the browser's cramped default. */
     ul { line-height: 1.8; }
   </style>
 </head>
 <body>
+  <!-- Placeholder text shown for the brief moment before the JS fetch below
+       resolves and overwrites both the text and the background color. -->
   <div id="env-banner">Loading environment...</div>
   <h2>Tasks</h2>
+  <!-- Starts empty; loadTasks() below fills this in with <li> elements. -->
   <ul id="task-list"></ul>
 
   <script>
@@ -29,11 +45,24 @@
     // this image a plain static file server with no entrypoint script.
     const THEME = { dev: "#2563eb", staging: "#ca8a04", prod: "#16a34a" };
 
+    // `async function` lets us use `await` inside it to pause until a
+    // Promise (like a network fetch) resolves, while still reading top to
+    // bottom like ordinary synchronous code.
     async function loadEnvironment() {
+      // Note the relative path "/api/" - not "http://api-service:8000/".
+      // This request leaves the BROWSER, not the container, so it must hit
+      // a host the browser can resolve. nginx (see nginx.conf) intercepts
+      // this path and proxies it server-side to the real api-service.
       const res = await fetch("/api/");
+      // Parses the HTTP response body as JSON and waits for that to finish
+      // too (parsing a stream is itself asynchronous).
       const data = await res.json();
       const banner = document.getElementById("env-banner");
+      // Overwrites the "Loading environment..." placeholder text.
       banner.textContent = `Environment: ${data.environment.toUpperCase()}`;
+      // Looks up the color for this environment name in THEME; falls back
+      // to gray (#6b7280) if the API ever reports an environment name we
+      // didn't anticipate, so the page never breaks visually.
       banner.style.backgroundColor = THEME[data.environment] || "#6b7280";
     }
 
@@ -41,13 +70,21 @@
       const res = await fetch("/api/tasks");
       const data = await res.json();
       const list = document.getElementById("task-list");
+      // .forEach runs this function once per task object in the array
+      // returned by the API.
       data.tasks.forEach((task) => {
+        // Builds a new <li> DOM element in memory (not yet visible).
         const li = document.createElement("li");
+        // Ternary: pick a checked or unchecked box emoji based on
+        // task.done, then prefix the task title with it.
         li.textContent = `${task.done ? "✅" : "⬜"} ${task.title}`;
+        // Only now does the element actually appear on the page.
         list.appendChild(li);
       });
     }
 
+    // Both run immediately on page load, independently and in parallel -
+    // neither waits for the other since they touch different DOM elements.
     loadEnvironment();
     loadTasks();
   </script>

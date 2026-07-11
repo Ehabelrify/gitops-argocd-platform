@@ -1,12 +1,16 @@
 # dev overlay: 1 replica of each service, ENVIRONMENT=dev. Builds on top of
-# ../base without modifying it - see teaching/08-overlays-and-patches.md.
+# ../base without modifying it.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Pull in every object defined in the base (both Deployments, both
-# Services) as the starting point for this overlay.
+# Services) as the starting point for this overlay, plus a dev-only
+# demo SealedSecret (Step 8) - safe to list as a plain resource since it's
+# committed already-encrypted; the sealed-secrets controller decrypts it
+# into a real Secret once applied.
 resources:
   - ../base
+  - demo-db-credentials-sealed.yaml
 
 # Kustomize's built-in shorthand for changing replica counts - no patch
 # file needed for something this simple.

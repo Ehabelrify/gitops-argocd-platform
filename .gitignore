@@ -4,3 +4,10 @@ __pycache__/
 venv/
 .DS_Store
 *.log
+
+# personal learning notes - not part of the portfolio project itself
+teaching/
+
+# local Claude Code project state - not part of the portfolio project itself
+.claude/
+CLAUDE.md

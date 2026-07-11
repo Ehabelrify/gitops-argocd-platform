@@ -1,0 +1,16 @@
+# staging overlay: 2 replicas of each service, ENVIRONMENT=staging. Same
+# pattern as dev/ - see teaching/08-overlays-and-patches.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../base
+
+replicas:
+  - name: api-service
+    count: 2
+  - name: frontend-service
+    count: 2
+
+patches:
+  - path: api-service-env-patch.yaml

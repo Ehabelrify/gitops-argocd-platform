@@ -1,0 +1,15 @@
+# Same structure as dev's patch, only the value differs. See
+# gitops/envs/dev/api-service-env-patch.yaml and
+# teaching/08-overlays-and-patches.md for the full explanation.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-service
+spec:
+  template:
+    spec:
+      containers:
+        - name: api-service
+          env:
+            - name: ENVIRONMENT
+              value: staging

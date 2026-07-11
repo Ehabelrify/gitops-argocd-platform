@@ -1,0 +1,18 @@
+# Strategic merge patch - only the fields listed here get merged onto the
+# real api-service Deployment from ../base; everything else (probes, ports,
+# selector, etc.) is untouched. Kustomize matches this to the base object
+# by apiVersion + kind + metadata.name. Kubernetes merges the env list by
+# each entry's own `name` field, not by position - see
+# teaching/08-overlays-and-patches.md for why that matters.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-service
+spec:
+  template:
+    spec:
+      containers:
+        - name: api-service
+          env:
+            - name: ENVIRONMENT
+              value: dev

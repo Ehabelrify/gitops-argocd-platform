@@ -1,0 +1,23 @@
+# dev overlay: 1 replica of each service, ENVIRONMENT=dev. Builds on top of
+# ../base without modifying it - see teaching/08-overlays-and-patches.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Pull in every object defined in the base (both Deployments, both
+# Services) as the starting point for this overlay.
+resources:
+  - ../base
+
+# Kustomize's built-in shorthand for changing replica counts - no patch
+# file needed for something this simple.
+replicas:
+  - name: api-service
+    count: 1
+  - name: frontend-service
+    count: 1
+
+# Env vars aren't simple enough for a built-in field, so this is a real
+# patch file (see api-service-env-patch.yaml) merged on top of the base's
+# api-service Deployment.
+patches:
+  - path: api-service-env-patch.yaml

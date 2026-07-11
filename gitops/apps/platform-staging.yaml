@@ -1,0 +1,23 @@
+# Child Application for "staging" - identical structure to platform-dev.yaml,
+# only the overlay path, destination namespace, and name differ. See
+# platform-dev.yaml for full field-by-field comments.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Ehabelrify/gitops-argocd-platform.git
+    targetRevision: main
+    path: gitops/envs/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

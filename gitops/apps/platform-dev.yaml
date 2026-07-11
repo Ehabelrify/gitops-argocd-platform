@@ -1,0 +1,48 @@
+# Child Application: deploys both services (api-service + frontend-service)
+# into the "dev" environment. One Application manages both, since Step 6's
+# overlay already bundles them together - see
+# teaching/09-app-of-apps.md for why we chose this over one Application
+# per service.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  # This name is how the Application shows up as a card in the ArgoCD UI.
+  name: platform-dev
+  # ArgoCD only watches Application objects in its own namespace by
+  # default - same namespace the Helm chart was installed into in Step 3.
+  namespace: argocd
+spec:
+  # Which AppProject this Application belongs to - "default" is the
+  # built-in project every fresh ArgoCD install ships with. See
+  # teaching/04-argocd-concepts.md for what a Project actually restricts.
+  project: default
+  source:
+    # The Git repo ArgoCD clones and watches.
+    repoURL: https://github.com/Ehabelrify/gitops-argocd-platform.git
+    # Which branch (or tag/commit) to track - re-checked on every
+    # reconciliation loop, so a new commit on main is picked up
+    # automatically without re-applying this Application.
+    targetRevision: main
+    # Which folder inside the repo to render - this is the dev overlay
+    # from Step 6, which itself references ../base.
+    path: gitops/envs/dev
+  destination:
+    # "https://kubernetes.default.svc" is a special in-cluster address
+    # meaning "the same cluster ArgoCD itself runs in" - no separate
+    # cluster credentials needed.
+    server: https://kubernetes.default.svc
+    # Where the actual Deployments/Services land - separate from the
+    # "argocd" namespace this Application object itself lives in.
+    namespace: dev
+  syncPolicy:
+    automated:
+      # If a manifest is ever deleted from Git, delete the matching
+      # object from the cluster too (not just add/update).
+      prune: true
+      # If someone manually changes something in the cluster directly,
+      # revert it back to match Git automatically.
+      selfHeal: true
+    syncOptions:
+      # Let ArgoCD create the "dev" namespace itself on first sync,
+      # instead of requiring it to already exist.
+      - CreateNamespace=true

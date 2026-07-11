@@ -1,0 +1,35 @@
+# The App-of-Apps root Application - the ONE thing ever applied to the
+# cluster by hand (kubectl apply -f gitops/bootstrap/root.yaml). Everything
+# else - the 3 child Applications, and everything they in turn deploy - is
+# then created and kept in sync by ArgoCD itself, driven entirely by Git.
+# See teaching/09-app-of-apps.md for the full concept.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Ehabelrify/gitops-argocd-platform.git
+    targetRevision: main
+    # The key difference from the child Applications: this path points at
+    # a folder of *other Application manifests* (gitops/apps/), not plain
+    # Kubernetes YAML. ArgoCD doesn't care - an Application object is an
+    # Application object, whatever kind of YAML its target folder contains.
+    path: gitops/apps
+  destination:
+    server: https://kubernetes.default.svc
+    # The child Application objects themselves belong in "argocd" (same
+    # namespace ArgoCD watches for Applications) - NOT "dev"/"staging"/
+    # "prod", which is where the *child* Applications' own destinations
+    # point instead.
+    namespace: argocd
+  syncPolicy:
+    automated:
+      # If a child Application file is ever deleted from gitops/apps/,
+      # ArgoCD deletes that Application object too - which in turn deletes
+      # everything that Application had deployed. Adding a new environment
+      # later is just adding one more file here.
+      prune: true
+      selfHeal: true

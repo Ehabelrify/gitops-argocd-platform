@@ -1,0 +1,15 @@
+# Marks this directory as a Kustomize base and lists which plain Kubernetes
+# manifests belong to it. Running `kubectl kustomize gitops/envs/base/`
+# reads this file and prints the fully-resolved YAML - at this layer (no
+# overlay involved), that should look almost identical to the files below,
+# concatenated. dev/staging/prod overlays (Step 6) will reference this
+# directory as their base and patch specific fields on top of it. See
+# teaching/07-kustomize-and-k8s-objects.md for the concept behind this.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - api-service-deployment.yaml
+  - api-service-service.yaml
+  - frontend-service-deployment.yaml
+  - frontend-service-service.yaml

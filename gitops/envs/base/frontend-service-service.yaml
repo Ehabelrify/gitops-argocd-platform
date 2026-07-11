@@ -1,0 +1,15 @@
+# Service for frontend-service. Default ClusterIP for now, matching
+# api-service's pattern - nothing outside the cluster needs to reach this
+# yet at the base layer. How we actually get a browser to it (NodePort,
+# port-forward, or an Ingress) is a decision for when we deploy/demo this
+# via ArgoCD (Step 7+), not something the base manifest needs to solve.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  selector:
+    app: frontend-service
+  ports:
+    - port: 80
+      targetPort: 80

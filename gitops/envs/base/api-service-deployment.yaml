@@ -1,0 +1,65 @@
+# Deployment for api-service - describes the desired running state: which
+# image, how many copies, what ports/env vars, and how to check health.
+# Kubernetes' controller-manager continuously works to make reality match
+# this spec (see teaching/07-kustomize-and-k8s-objects.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  # Every other object (Service selectors, kubectl commands) refers to this
+  # Deployment by this name.
+  name: api-service
+  labels:
+    app: api-service
+spec:
+  # How many identical Pod copies should exist. Base default; dev/staging/
+  # prod overlays (Step 6) each patch this to a different value.
+  replicas: 1
+  selector:
+    # Tells this Deployment which Pods belong to it - must match the
+    # labels on the Pod template below exactly. This is also what lets a
+    # Service (see api-service-service.yaml) find the same Pods.
+    matchLabels:
+      app: api-service
+  template:
+    # The Pod "template": the actual spec stamped onto every replica.
+    metadata:
+      labels:
+        app: api-service
+    spec:
+      containers:
+        - name: api-service
+          # The exact image we built and pushed to ghcr.io (Step 4),
+          # pinned to a commit SHA rather than :latest - see
+          # teaching/05-images-and-registry.md for why that matters.
+          image: ghcr.io/ehabelrify/gitops-argocd-platform/api-service:24cb1b4
+          ports:
+            # Documents which port the container listens on (matches
+            # main.py's uvicorn --port 8000) - informational for humans/
+            # tooling reading this manifest, same non-enforcing role as
+            # Dockerfile's EXPOSE.
+            - containerPort: 8000
+          env:
+            # Base default. Overlays (Step 6) patch just this value per
+            # environment - this exact env var is what main.py's
+            # os.getenv("ENVIRONMENT", "local") reads.
+            - name: ENVIRONMENT
+              value: "local"
+          readinessProbe:
+            # Should this Pod receive traffic right now? Hits the /health
+            # endpoint main.py defines specifically for this purpose.
+            httpGet:
+              path: /health
+              port: 8000
+            # Wait 3s after container start before the first check, since
+            # uvicorn needs a moment to come up.
+            initialDelaySeconds: 3
+            # Re-check every 5s thereafter.
+            periodSeconds: 5
+          livenessProbe:
+            # Is this container still alive, or should Kubernetes restart
+            # it? Same endpoint, checked less aggressively than readiness.
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10

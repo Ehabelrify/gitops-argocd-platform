@@ -1,0 +1,24 @@
+# Service for api-service - gives the api-service Pods a stable in-cluster
+# name and address that survives individual Pods being replaced. This exact
+# name ("api-service") is what frontend-service's nginx.conf proxies to
+# (proxy_pass http://api-service:8000/) via Kubernetes' internal DNS.
+apiVersion: v1
+kind: Service
+metadata:
+  # The DNS name other Pods use to reach this Service - must be exactly
+  # "api-service" since nginx.conf hardcodes that hostname.
+  name: api-service
+spec:
+  # ClusterIP (the default type) means this Service only gets an address
+  # reachable from *inside* the cluster - correct here, since nothing
+  # outside the cluster needs to talk to api-service directly (only
+  # frontend-service's nginx does, and it runs inside the cluster too).
+  selector:
+    # Routes traffic to any Pod carrying this label - matches the labels
+    # the Deployment stamps onto its Pods, however many replicas exist.
+    app: api-service
+  ports:
+    - port: 8000
+      # The container port to actually forward to - matches
+      # containerPort in the Deployment.
+      targetPort: 8000

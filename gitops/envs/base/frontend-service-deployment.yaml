@@ -1,0 +1,46 @@
+# Deployment for frontend-service - the nginx container serving the static
+# page and reverse-proxying /api/* to api-service (see nginx.conf).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-service
+  labels:
+    app: frontend-service
+spec:
+  # Base default; dev/staging/prod overlays patch this per environment,
+  # same as api-service.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend-service
+  template:
+    metadata:
+      labels:
+        app: frontend-service
+    spec:
+      containers:
+        - name: frontend-service
+          # No ENVIRONMENT/THEME_COLOR env vars here on purpose - the
+          # frontend derives its color client-side from api-service's own
+          # /  response instead, so this image stays a plain static file
+          # server with no entrypoint templating. See
+          # teaching/03-frontend-service-explained.md for the full reasoning.
+          image: ghcr.io/ehabelrify/gitops-argocd-platform/frontend-service:24cb1b4
+          ports:
+            # Matches nginx.conf's `listen 80;`.
+            - containerPort: 80
+          readinessProbe:
+            # No dedicated health endpoint here (unlike api-service) -
+            # nginx serving the root path successfully is a good enough
+            # signal that this static file server is up.
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
